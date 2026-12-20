@@ -1,60 +1,72 @@
 from __future__ import annotations
-
 from typing import Any
-
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from blokkur_mcp.client import BlokkurClient, BlokkurError
+from blokkur_mcp.project import ProjectCheck, ProjectError
 
-from blokkur_mcp.client import BlokkurClient
-from blokkur_mcp.project import ProjectCheck
-
-INSTRUCTIONS = (
-    "blokkur holds current data on reusable building blocks: PyPI and npm packages and MCP servers, ranked by usage, "
-    "maintenance and security. You already know the popular packages; blokkur adds how healthy they are today. "
-    "If you have candidates in mind, call compare() with them: it returns each one's health and up to 3 alternatives. "
-    "To answer 'I am building X, what should I use?': split X into the parts it needs, call labels() once, pick the one or two labels "
-    "that fit each part best, call search() with them and compare the best candidates. "
-    "When the user asks about the health of an existing project, call check_project() with its folder. "
-    "Prefer a high score, recent last_push, no known_vulnerabilities."
-)
+# constants
+INSTRUCTIONS = """\
+npm packages, PyPI packages and MCP servers, scored on adoption, maintenance, security and quality. The data is newer than your training data.
+- New project: split it into parts, call labels() once, pick 1-2 labels per part, then search().
+- Candidates in mind: compare().
+- Existing project: check_project().
+Prefer a high score, a recent last_push and no known_vulnerabilities."""
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 
 
 class BlokkurServer:
-    def __init__(self) -> None:
-        self.client = BlokkurClient()
+    def __init__(self, client: BlokkurClient | None = None) -> None:
+        self.client = client or BlokkurClient()
         self.server = MCPServer("blokkur", instructions=INSTRUCTIONS, log_level="WARNING")
         for tool in (self.compare, self.labels, self.search, self.check_project):
             self.server.tool(annotations=READ_ONLY)(tool)
 
+    # tool: get labels
     def labels(self) -> Any:
-        """List every label by area, with its one-line definition and how many packages and servers carry it."""
-        return self.client.labels()
+        """All labels by area, each with a definition and how many packages and servers have it."""
+        return self.call(self.client.labels)
 
+    # tool: compare packages
     def compare(self, names: list[str]) -> Any:
-        """Check the health of packages you already have in mind and see the 3 highest ranked alternatives that share a primary label.
+        """Scores and key numbers for packages or servers, each with up to 3 top alternatives from the same registry.
 
-        names: up to 10, as registry:name, e.g. ["npm:axios", "npm:got", "pypi:httpx"].
+        names: up to 10, as registry:name, e.g. ["npm:axios", "pypi:httpx"].
         """
-        return self.client.compare(names)
+        return self.call(self.client.compare, names)
 
+    # tool: search by labels
     def search(self, labels: list[str], limit: int = 10, registry: str | None = None) -> Any:
-        """For each label, its top rows by score, primary members first.
+        """Top packages and servers for each label: main matches first, then by score.
 
-        labels: labels from labels(), e.g. ["documents/pdf-parsing", "testing/mocking"].
-        limit: rows per label, at most 50.
-        registry: pypi, npm or mcp.
+        labels: up to 10 names from labels(), e.g. ["documents/pdf-parsing"].
+        limit: rows per label, max 50.
+        registry: npm, pypi or mcp.
         """
-        return self.client.search(labels, limit, registry)
+        return self.call(self.client.search, labels, limit, registry)
 
+    # tool: check project
     def check_project(self, path: str = ".") -> Any:
-        """Read a project's dependencies, flag the weak ones and suggest better ones.
+        """Flag a project's weak dependencies (deprecated, archived, vulnerable or lowest tier) and suggest better ones.
 
-        path: a project folder, or a package.json or pyproject.toml file. Only dependency names are sent, never code or versions.
-        Flags a package that is deprecated, archived, has known vulnerabilities or sits in the lowest tier. Vulnerabilities are counted for the latest version, not the installed one.
-        Returns flagged (with alternatives that score higher), a count of healthy ones, and not_covered: names blokkur has no data on, which says nothing about their quality.
+        path: project folder, package.json or pyproject.toml. Only dependency names are sent.
+        Vulnerabilities are for the latest version, not the installed one. not_covered means no data, not bad.
         """
-        return ProjectCheck(self.client).run(path)
+        try:
+            return ProjectCheck(self.client).run(path)
+        except ProjectError as error:
+            raise ToolError(str(error)) from error
+        except BlokkurError as error:
+            raise ToolError(str(error)) from error
+
+    # error handling
+    @staticmethod
+    def call(method: Any, *args: Any) -> Any:
+        try:
+            return method(*args)
+        except BlokkurError as error:
+            raise ToolError(str(error)) from error
 
     def run(self) -> None:
         self.server.run("stdio")

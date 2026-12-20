@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "blokkur-mcp"
+version = "0.1.0"
+description = "MCP server that recommends reusable packages and MCP servers, ranked by usage, maintenance and security"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = ["mcp>=2", "httpx>=0.27", "packaging>=23"]
+
+[project.scripts]
+blokkur-mcp = "blokkur_mcp.server:main"
+
+[project.urls]
+Homepage = "https://blokkur.com"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/blokkur_mcp"]

@@ -38,11 +38,11 @@ class BlokkurServer:
 
     # tool: search by labels
     def search(self, labels: list[str], limit: int = 10, registry: str | None = None) -> Any:
-        """Top packages and servers for each label: main matches first, then by score.
+        """Top packages and servers for each label and registry: main matches first, then by score.
 
         labels: up to 10 names from labels(), e.g. ["documents/pdf-parsing"].
-        limit: rows per label, max 50.
-        registry: npm, pypi or mcp.
+        limit: rows per label and registry, max 50.
+        registry: npm, pypi or mcp. Set it when the language is known: the answer is much shorter.
         """
         return self.call(self.client.search, labels, limit, registry)
 

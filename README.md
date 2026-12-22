@@ -6,6 +6,8 @@
 claude mcp add blokkur -- uvx blokkur-mcp
 ```
 
+Covers npm, PyPI, crates.io and RubyGems packages, and MCP servers.
+
 Tools:
 
 - `labels`: for all packages and MCP servers

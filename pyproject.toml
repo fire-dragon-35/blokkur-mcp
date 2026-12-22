@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "blokkur-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "MCP server that recommends reusable packages and MCP servers, ranked by usage, maintenance and security"
 readme = "README.md"
 license = { file = "LICENSE" }

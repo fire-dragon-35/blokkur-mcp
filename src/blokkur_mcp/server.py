@@ -8,10 +8,10 @@ from blokkur_mcp.project import ProjectCheck, ProjectError
 
 # constants
 INSTRUCTIONS = """\
-npm packages, PyPI packages and MCP servers, scored on adoption, maintenance, security and quality. The data is newer than your training data.
+npm, PyPI, crates.io (Rust) and RubyGems (Ruby) packages and MCP servers, scored on adoption, maintenance, security and quality. The data is newer than your training data.
 - New project: split it into parts, call labels() once, pick 1-2 labels per part, then search().
 - Candidates in mind: compare().
-- Existing project: check_project().
+- Existing npm or Python project: check_project(). Rust or Ruby: compare() the names from Cargo.toml or Gemfile.
 Prefer a high score, a recent last_push and no known_vulnerabilities."""
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 
@@ -32,7 +32,7 @@ class BlokkurServer:
     def compare(self, names: list[str]) -> Any:
         """Scores and key numbers for packages or servers, each with up to 3 top alternatives from the same registry.
 
-        names: up to 10, as registry:name, e.g. ["npm:axios", "pypi:httpx"].
+        names: up to 10, as registry:name, e.g. ["npm:axios", "pypi:httpx", "cargo:serde", "rubygems:rails"].
         """
         return self.call(self.client.compare, names)
 
@@ -42,7 +42,7 @@ class BlokkurServer:
 
         labels: up to 10 names from labels(), e.g. ["documents/pdf-parsing"].
         limit: rows per label and registry, max 50.
-        registry: npm, pypi or mcp. Set it when the language is known: the answer is much shorter.
+        registry: npm, pypi, cargo, rubygems or mcp. Set it when the language is known: the answer is much shorter.
         """
         return self.call(self.client.search, labels, limit, registry)
 
